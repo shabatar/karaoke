@@ -1,0 +1,3 @@
+# Lyrics-aware AI backgrounds (Claude writes the scene prompts) and romanization for forced alignment
+anthropic>=1.0
+unidecode>=1.3

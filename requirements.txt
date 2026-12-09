@@ -1,0 +1,12 @@
+aiogram>=3.15,<4
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+python-dotenv>=1.0
+yt-dlp[default]>=2025.11.12
+faster-whisper>=1.1,<2
+demucs==4.0.1
+torch==2.5.1
+torchaudio==2.5.1
+soundfile>=0.12
+numpy>=1.26
+Pillow>=10.4

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Karaoke</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #15131f); --text: var(--tg-theme-text-color, #f1eff8);
+    --hint: var(--tg-theme-hint-color, #9a96ad); --card: var(--tg-theme-secondary-bg-color, #1f1c2c);
+    --accent: var(--tg-theme-button-color, #7c5cff); --accent-text: var(--tg-theme-button-text-color, #fff);
+    --danger: var(--tg-theme-destructive-text-color, #ff5d5d); --gold: #ffd34d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+               font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 22px 16px 120px; }
+  .hero { text-align: center; padding: 10px 0 22px; }
+  .mic { font-size: 52px; line-height: 1; filter: drop-shadow(0 6px 18px rgba(255, 211, 77, .25)); }
+  h1 { margin: 10px 0 6px; font-size: 23px; letter-spacing: -.01em; }
+  .sub { color: var(--hint); font-size: 14.5px; margin: 0 auto; max-width: 360px; }
+  .demo { margin: 20px auto 4px; font-weight: 800; font-size: 21px; letter-spacing: .01em; }
+  .demo span { background: linear-gradient(90deg, var(--gold) 50%, var(--text) 50%); background-size: 200% 100%;
+               background-position: 100% 0; -webkit-background-clip: text; background-clip: text; color: transparent;
+               animation: sweep 2.6s linear infinite; }
+  @keyframes sweep { 0% { background-position: 100% 0; } 80%, 100% { background-position: 0 0; } }
+  .card { background: var(--card); border-radius: 16px; padding: 16px; margin-top: 14px; }
+  label { display: block; font-size: 13px; color: var(--hint); margin: 0 0 8px 2px; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 13px 14px; border-radius: 12px; border: 1.5px solid transparent;
+          background: var(--bg); color: var(--text); outline: none; }
+  input:focus { border-color: var(--accent); }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 0 14px; cursor: pointer;
+           background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .err { color: var(--danger); font-size: 14px; margin: 10px 2px 0; min-height: 1px; }
+  .job { display: grid; gap: 10px; }
+  .stage { font-weight: 600; }
+  .bar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--hint) 22%, transparent); overflow: hidden; }
+  .bar b { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--gold));
+           transition: width .6s ease; }
+  .meta { display: flex; justify-content: space-between; color: var(--hint); font-size: 13px; }
+  .steps { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 7px; font-size: 14px; }
+  .steps li { color: var(--hint); display: flex; gap: 8px; align-items: center; }
+  .steps li.done { color: var(--text); } .steps li.now { color: var(--text); font-weight: 600; }
+  .steps li i { width: 18px; text-align: center; font-style: normal; }
+  .done-box { text-align: center; padding: 8px 0; }
+  .done-box .big { font-size: 40px; }
+  .linkbtn { background: none; color: var(--hint); padding: 8px; font-weight: 500; font-size: 14px; }
+  .privacy { color: var(--hint); font-size: 12.5px; text-align: center; margin-top: 22px; }
+  .hidden { display: none !important; }
+  .opt { margin-top: 14px; } .opt:first-of-type { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { padding: 8px 12px; font-size: 14px; font-weight: 550; border-radius: 10px; background: var(--bg); color: var(--text); }
+  .chips button.on { background: var(--accent); color: var(--accent-text); }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div class="mic">🎤</div>
+    <h1 id="t_title">Karaoke from any song</h1>
+    <p class="sub" id="t_sub">Paste a YouTube link. You'll get a video with the original music, no vocals, and lyrics that light up as they're sung.</p>
+    <div class="demo"><span id="t_demo">Sing along with me</span></div>
+  </div>
+
+  <section class="card" id="form">
+    <label for="url" id="t_label">YouTube link</label>
+    <div class="row">
+      <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…">
+      <button id="paste" type="button" aria-label="Paste" class="hidden">📋</button>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section class="card hidden" id="opts">
+    <div class="opt"><label id="l_bg"></label><div class="chips" data-key="background_mode"></div></div>
+    <div class="opt" data-when="ai"><label id="l_style"></label><div class="chips" data-key="ai_image_style"></div></div>
+    <div class="opt"><label id="l_chords"></label><div class="chips" data-key="chords"></div></div>
+  </section>
+
+  <section class="card job hidden" id="job">
+    <div class="stage" id="stage"></div>
+    <div class="bar"><b id="bar"></b></div>
+    <div class="meta"><span id="pct">0%</span><span id="pos"></span></div>
+    <ul class="steps" id="steps"></ul>
+    <button class="linkbtn" id="cancel" type="button"></button>
+  </section>
+
+  <section class="card done-box hidden" id="done">
+    <div class="big">🎉</div>
+    <p id="t_done" style="margin:8px 0 2px;font-weight:600"></p>
+    <p class="sub" id="t_done_sub"></p>
+  </section>
+
+  <p class="privacy" id="t_privacy">🔒 Nothing is stored. Files are deleted as soon as your video is sent.</p>
+</main>
+
+<script>
+const tg = window.Telegram?.WebApp;
+const lang = /^(ru|uk|be|kk)/.test(tg?.initDataUnsafe?.user?.language_code || navigator.language) ? "ru" : "en";
+const T = {
+  en: {
+    button: "Make karaoke", cancel: "Cancel", queued: "Waiting in queue", position: "#{n} in queue",
+    stages: { downloading: "Downloading audio", separating: "Removing vocals", transcribing: "Recognizing lyrics", aligning: "Syncing words",
+              background: "Creating background", rendering: "Rendering video", sending: "Sending to chat" },
+    done: "Done! Check the chat 🎶", done_sub: "Your karaoke video has been sent to the bot chat.",
+    failed: "Failed", cancelled: "Cancelled", openTg: "Please open this page from Telegram.",
+    errors: { no_link: "That doesn't look like a YouTube link.", busy: "You already have a video in progress.",
+              queue_full: "Too many requests right now, try again in a few minutes.", disabled: "The bot is paused right now.",
+              not_allowed: "Sorry, this bot is private.", start_bot: "Open the bot chat and press Start first.",
+              too_long: "This video is too long (max {max} min).", live: "Live streams aren't supported.",
+              playlist: "Send a single video, not a playlist.", download: "Couldn't download this video.",
+              bot_check: "YouTube blocked the download. Please try again later.", age_restricted: "This video is age-restricted.",
+              private: "This video is private.", members_only: "This video is for channel members only.",
+              region: "This video isn't available in the server's country.", unavailable: "This video is unavailable or was removed.",
+              no_lyrics: "No lyrics were heard in this track.", too_big: "The video is too large for Telegram.",
+              internal: "Something went wrong. Please try again.", network: "Network error, please retry." },
+  },
+  ru: {
+    title: "Караоке из любой песни", sub: "Вставьте ссылку на YouTube - получите видео с оригинальной музыкой без голоса и словами, которые подсвечиваются в такт.",
+    demo: "Пой вместе со мной", label: "Ссылка на YouTube", privacy: "🔒 Ничего не сохраняется. Файлы удаляются сразу после отправки видео.",
+    button: "Сделать караоке", cancel: "Отменить", queued: "Ждём в очереди", position: "#{n} в очереди",
+    stages: { downloading: "Скачиваю аудио", separating: "Убираю голос", transcribing: "Распознаю слова", aligning: "Синхронизирую слова",
+              background: "Создаю фон", rendering: "Собираю видео", sending: "Отправляю в чат" },
+    done: "Готово! Загляните в чат 🎶", done_sub: "Караоке-видео отправлено в чат с ботом.",
+    failed: "Ошибка", cancelled: "Отменено", openTg: "Откройте эту страницу из Telegram.",
+    errors: { no_link: "Это не похоже на ссылку YouTube.", busy: "У вас уже делается видео.",
+              queue_full: "Сейчас много запросов, попробуйте через пару минут.", disabled: "Бот сейчас на паузе.",
+              not_allowed: "Извините, это приватный бот.", start_bot: "Сначала откройте чат с ботом и нажмите «Старт».",
+              too_long: "Видео слишком длинное (максимум {max} мин).", live: "Трансляции не поддерживаются.",
+              playlist: "Нужна ссылка на одно видео, а не плейлист.", download: "Не получилось скачать видео.",
+              bot_check: "YouTube заблокировал скачивание. Попробуйте позже.", age_restricted: "У видео ограничение 18+.",
+              private: "Это приватное видео.", members_only: "Видео только для спонсоров канала.",
+              region: "Видео недоступно в стране сервера.", unavailable: "Видео недоступно или удалено.",
+              no_lyrics: "В треке не слышно слов.", too_big: "Видео слишком большое для Telegram.",
+              internal: "Что-то пошло не так. Попробуйте ещё раз.", network: "Ошибка сети, попробуйте снова." },
+  },
+}[lang];
+const OPT = {
+  en: { bg: "Background", style: "Art style", chords: "Chords",
+        v: { procedural: "Generated scenes", ai: "AI art from the lyrics", dreamy: "Dreamy", cinematic: "Cinematic",
+             watercolor: "Watercolor", anime: "Anime", oil: "Oil painting", minimal: "Minimal", off: "Off", names: "Names",
+             guitar: "🎸 Guitar", ukulele: "🪕 Ukulele", piano: "🎹 Piano" } },
+  ru: { bg: "Фон", style: "Стиль картин", chords: "Аккорды",
+        v: { procedural: "Сгенерированные сцены", ai: "AI-картины по тексту", dreamy: "Мечтательный", cinematic: "Кино",
+             watercolor: "Акварель", anime: "Аниме", oil: "Масло", minimal: "Минимализм", off: "Нет", names: "Названия",
+             guitar: "🎸 Гитара", ukulele: "🪕 Укулеле", piano: "🎹 Пианино" } },
+}[lang];
+let optInfo = null, opts = {};
+
+function setupOptions(info) {
+  if (optInfo || !info?.enabled) return;
+  optInfo = info;
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem("karaoke-options") || "{}"); } catch {}
+  for (const k of ["background_mode", "ai_image_style", "chords"]) {
+    opts[k] = info.choices[k]?.includes(saved[k]) ? saved[k] : info.defaults[k];
+  }
+  $("l_bg").textContent = OPT.bg; $("l_style").textContent = OPT.style; $("l_chords").textContent = OPT.chords;
+  document.querySelectorAll("#opts .chips").forEach((el) => {
+    const choices = info.choices[el.dataset.key] || [];
+    el.innerHTML = choices.map((c) => `<button type="button" data-v="${c}">${OPT.v[c] || c}</button>`).join("");
+    if (choices.length < 2) el.closest(".opt").remove();
+  });
+  paintOptions();
+}
+
+function paintOptions() {
+  document.querySelectorAll("#opts .chips").forEach((el) =>
+    el.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === opts[el.dataset.key])));
+  document.querySelectorAll("#opts [data-when]").forEach((el) => el.classList.toggle("hidden", el.dataset.when !== opts.background_mode));
+  try { localStorage.setItem("karaoke-options", JSON.stringify(opts)); } catch {}
+}
+
+$("opts").addEventListener("click", (e) => {
+  const b = e.target.closest(".chips button"); if (!b) return;
+  opts[b.parentElement.dataset.key] = b.dataset.v; tg?.HapticFeedback?.selectionChanged(); paintOptions();
+});
+
+const ORDER = ["downloading", "separating", "transcribing", "aligning", "background", "rendering", "sending"];
+const $ = (id) => document.getElementById(id);
+let current = null, poll = null, maxMin = 10;
+
+if (lang === "ru") for (const k of ["title", "sub", "demo", "label", "privacy"]) $("t_" + k).textContent = T[k];
+document.documentElement.lang = lang;
+
+async function call(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": tg?.initData || "" } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(body.error || "internal"), { params: body.params || {} });
+  return body;
+}
+
+function errText(key, params = {}) {
+  return (T.errors[key] || T.errors.internal).replace("{max}", params.max_min ?? maxMin);
+}
+
+function showError(key, params) { $("err").textContent = key ? errText(key, params) : ""; if (key) tg?.HapticFeedback?.notificationOccurred("error"); }
+
+function setMain(visible) {
+  if (!tg) return;
+  tg.MainButton.setParams({ text: T.button, is_visible: visible });
+}
+
+function renderJob(job) {
+  current = job;
+  const active = !["done", "failed", "cancelled"].includes(job.stage);
+  $("form").classList.toggle("hidden", active || job.stage === "done");
+  $("opts").classList.toggle("hidden", !optInfo || active || job.stage === "done");
+  $("job").classList.toggle("hidden", !active);
+  $("done").classList.toggle("hidden", job.stage !== "done");
+  setMain(!active && job.stage !== "done");
+  if (job.stage === "done") { $("t_done").textContent = T.done; $("t_done_sub").textContent = T.done_sub; return; }
+  if (job.stage === "failed") { showError(job.error); return; }
+  if (job.stage === "cancelled") { $("err").textContent = T.cancelled; return; }
+  const pct = Math.round(job.progress * 100);
+  $("stage").textContent = job.stage === "queued" ? T.queued : T.stages[job.stage];
+  $("bar").style.width = Math.max(3, pct) + "%";
+  $("pct").textContent = pct + "%";
+  $("pos").textContent = job.position ? T.position.replace("{n}", job.position) : "";
+  const idx = ORDER.indexOf(job.stage);
+  $("steps").innerHTML = ORDER.map((s, i) => {
+    const cls = i < idx ? "done" : i === idx ? "now" : "";
+    const icon = i < idx ? "✓" : i === idx ? "●" : "○";
+    return `<li class="${cls}"><i>${icon}</i>${T.stages[s]}</li>`;
+  }).join("");
+  $("cancel").textContent = T.cancel;
+}
+
+function startPolling() {
+  clearInterval(poll);
+  poll = setInterval(async () => {
+    if (!current) return;
+    try {
+      const { jobs } = await call("/api/app/jobs");
+      const job = jobs.find((j) => j.id === current.id);
+      if (job) {
+        const prev = current.stage; renderJob(job);
+        if (job.stage === "done" && prev !== "done") tg?.HapticFeedback?.notificationOccurred("success");
+        if (!["queued", "downloading", "separating", "transcribing", "aligning", "background", "rendering", "sending"].includes(job.stage)) clearInterval(poll);
+      }
+    } catch { /* transient, keep polling */ }
+  }, 2000);
+}
+
+async function submit() {
+  const url = $("url").value.trim();
+  showError(null);
+  if (!url) { $("url").focus(); return; }
+  tg?.MainButton.showProgress();
+  try {
+    const job = await call("/api/app/jobs", { method: "POST", body: JSON.stringify({ url, options: optInfo ? opts : undefined }) });
+    tg?.HapticFeedback?.impactOccurred("medium");
+    renderJob(job); startPolling();
+  } catch (e) { showError(e.message === "Failed to fetch" ? "network" : e.message, e.params); }
+  finally { tg?.MainButton.hideProgress(); }
+}
+
+$("cancel").addEventListener("click", async () => {
+  if (!current) return;
+  try { await call(`/api/app/jobs/${current.id}/cancel`, { method: "POST" }); } catch {}
+});
+$("url").addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+$("url").addEventListener("input", () => showError(null));
+
+if (navigator.clipboard?.readText) {
+  $("paste").classList.remove("hidden");
+  $("paste").addEventListener("click", async () => {
+    try { $("url").value = (await navigator.clipboard.readText()).trim(); } catch {}
+  });
+}
+
+(async function init() {
+  if (!tg || !tg.initData) { $("err").textContent = T.openTg; return; }
+  tg.ready(); tg.expand();
+  tg.MainButton.onClick(submit);
+  setMain(true);
+  try {
+    const { jobs, max_duration_min, options } = await call("/api/app/jobs");
+    maxMin = max_duration_min;
+    setupOptions(options);
+    $("opts").classList.toggle("hidden", !optInfo);
+    const active = jobs.reverse().find((j) => !["done", "failed", "cancelled"].includes(j.stage));
+    if (active) { renderJob(active); startPolling(); }
+  } catch {}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke Studio</title>
+<style>
+  :root {
+    --bg: #f5f3fb; --card: #ffffff; --text: #1d1a2b; --muted: #6f6a85; --line: #e5e1f0;
+    --accent: #6b4fd8; --accent-soft: #ece7ff; --gold: #e2a90f; --bad: #d14b4b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #110f19; --card: #1b1826; --text: #eeecf6; --muted: #9d98b3; --line: #2c2939;
+            --accent: #9b85ff; --accent-soft: #2a2546; --gold: #ffd34d; --bad: #ff6b6b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 16px 80px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  header .grow { flex: 1; }
+  header a { color: var(--muted); text-decoration: none; font-size: 14px; border: 1px solid var(--line);
+             padding: 6px 12px; border-radius: 9px; background: var(--card); }
+  header a:hover { color: var(--text); }
+  .hero { font-size: 15px; color: var(--muted); margin: -16px 0 22px; max-width: 620px; }
+  .demo { font-weight: 800; }
+  .demo span { background: linear-gradient(90deg, var(--gold) 50%, var(--text) 50%); background-size: 200% 100%;
+               background-position: 100% 0; -webkit-background-clip: text; background-clip: text; color: transparent;
+               animation: sweep 2.6s linear infinite; }
+  @keyframes sweep { 0% { background-position: 100% 0; } 80%, 100% { background-position: 0 0; } }
+  form { display: flex; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; }
+  input { flex: 1; min-width: 0; font: inherit; border: 0; outline: none; background: transparent; color: var(--text); padding: 10px 12px; }
+  button { font: inherit; font-weight: 600; border-radius: 11px; padding: 10px 18px; border: 1px solid var(--line);
+           background: var(--card); color: var(--text); cursor: pointer; white-space: nowrap; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .6; cursor: default; }
+  .opts { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+          display: grid; gap: 12px; }
+  .opt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .opt > .lbl { width: 92px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--bg); border-radius: 11px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; font-size: 13.5px; font-weight: 550; color: var(--muted); border-radius: 8px; }
+  .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .opts select, .opts input[type=number] { font: inherit; font-size: 13.5px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line);
+          background: var(--bg); color: var(--text); flex: 0 0 auto; }
+  .opts input[type=number] { width: 70px; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  .hidden { display: none !important; }
+  .err { color: var(--bad); min-height: 22px; margin: 8px 4px 0; font-size: 14px; }
+  .jobs { display: grid; gap: 14px; margin-top: 18px; }
+  .job { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .title { font-weight: 650; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .tag.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width .6s ease; }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .steps span { padding: 2px 8px; border-radius: 7px; background: var(--bg); }
+  .steps span.done { color: var(--text); }
+  .steps span.now { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  video { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 16/9; display: block; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .small { padding: 6px 12px; font-size: 13px; }
+  a.btn { text-decoration: none; }
+  .empty { text-align: center; color: var(--muted); padding: 36px 0; border: 1px dashed var(--line); border-radius: 16px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 28px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🎤 Karaoke Studio</h1>
+    <span class="tag">local test mode</span>
+    <span class="grow"></span>
+    <a href="/admin" target="_blank" rel="noopener">⚙️ Settings &amp; stats</a>
+  </header>
+  <p class="hero">Paste a YouTube link. You'll get the original music without vocals, with lyrics that
+    <span class="demo"><span>light up as they're sung</span></span>. This is the same video the Telegram bot will send.</p>
+
+  <form id="form">
+    <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" autofocus>
+    <button class="primary" id="go" type="submit">Make karaoke</button>
+  </form>
+  <section class="opts hidden" id="opts">
+    <div class="opt"><span class="lbl">Background</span><div class="seg" data-key="background_mode"></div></div>
+    <div class="opt" data-when="ai"><span class="lbl">Art style</span><select data-key="ai_image_style"></select>
+      <span class="hint">images:</span><input type="number" data-key="ai_max_images" min="2">
+      <span class="hint" id="ai_hint"></span></div>
+    <div class="opt" data-when="procedural"><span class="lbl">Scenes</span><select data-key="background_scene"></select></div>
+    <div class="opt"><span class="lbl">Chords</span><div class="seg" data-key="chords"></div>
+      <span class="hint" id="chord_hint"></span></div>
+  </section>
+  <div class="err" id="err"></div>
+
+  <section class="jobs" id="jobs"></section>
+  <p class="note">🔒 Intermediate files are deleted as soon as a video is ready. Finished videos are kept in a temporary
+    folder until you press <b>Discard</b>, or for 30 minutes at most.</p>
+</main>
+
+<script>
+const ORDER = ["downloading", "separating", "transcribing", "aligning", "background", "rendering"];
+const STAGE = { queued: "Queued", downloading: "Downloading audio", separating: "Removing vocals", transcribing: "Recognizing lyrics",
+  aligning: "Syncing words", background: "Creating background", rendering: "Rendering video", sending: "Finishing", done: "Ready", failed: "Failed", cancelled: "Cancelled" };
+const ERRORS = { no_link: "That doesn't look like a YouTube link.", busy: "You already have several videos in progress.",
+  queue_full: "The queue is full.", disabled: "Processing is paused (see Settings).", too_long: "This video is too long (max {max} min, change it in Settings).",
+  live: "Live streams aren't supported.", playlist: "Send a single video, not a playlist.",
+  download: "Couldn't download this video.",
+  bot_check: "YouTube blocked the download (\"confirm you're not a bot\"). Put a YouTube cookies.txt next to run-local.sh and restart it (see README).",
+  age_restricted: "This video is age-restricted; it needs a cookies.txt from a signed-in YouTube account next to run-local.sh (see README).",
+  private: "This video is private.", members_only: "This video is for channel members only.",
+  region: "This video isn't available in your country.", unavailable: "This video is unavailable or was removed.",
+  
+  no_lyrics: "No lyrics were heard in this track.", too_big: "The video came out too large.", internal: "Something went wrong (see the server log)." };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let maxMin = 10, rendered = {}, optInfo = null, opts = {};
+const NAMES = { procedural: "Generated scenes", ai: "AI art from the lyrics",
+  dreamy: "Dreamy", cinematic: "Cinematic", watercolor: "Watercolor", anime: "Anime", oil: "Oil painting", minimal: "Minimal",
+  mix: "Mix", nebula: "Nebula", aurora: "Aurora", landscape: "Landscape", bokeh: "Bokeh", geometric: "Geometric", ambient: "Video colours",
+  off: "Off", names: "Names", guitar: "🎸 Guitar", ukulele: "🪕 Ukulele", piano: "🎹 Piano" };
+const CHORD_HINT = { off: "", names: "chord names above the lyrics", guitar: "names + guitar chord boxes",
+  ukulele: "names + ukulele chord boxes", piano: "names + piano keys" };
+
+function setupOptions(info) {
+  if (optInfo || !info?.enabled) return;
+  optInfo = info;
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem("karaoke-options") || "{}"); } catch {}
+  for (const [k, v] of Object.entries(info.defaults)) opts[k] = v;
+  for (const [k, v] of Object.entries(saved)) if (k in opts && (!info.choices[k] || info.choices[k].includes(v))) opts[k] = v;
+  opts.ai_max_images = Math.min(Number(opts.ai_max_images) || info.max_images, info.max_images);
+  document.querySelectorAll("#opts [data-key]").forEach((el) => {
+    const k = el.dataset.key, choices = info.choices[k] || [];
+    if (el.classList.contains("seg")) el.innerHTML = choices.map((c) => `<button type="button" data-v="${c}">${NAMES[c] || c}</button>`).join("");
+    else if (el.tagName === "SELECT") el.innerHTML = choices.map((c) => `<option value="${c}">${NAMES[c] || c}</option>`).join("");
+    else { el.max = info.max_images; }
+  });
+  $("opts").classList.remove("hidden");
+  paintOptions();
+}
+
+function paintOptions() {
+  document.querySelectorAll("#opts [data-key]").forEach((el) => {
+    const v = opts[el.dataset.key];
+    if (el.classList.contains("seg")) el.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(v)));
+    else el.value = v;
+  });
+  document.querySelectorAll("#opts [data-when]").forEach((el) => el.classList.toggle("hidden", el.dataset.when !== opts.background_mode));
+  $("chord_hint").textContent = CHORD_HINT[opts.chords] || "";
+  $("ai_hint").textContent = `(up to ${optInfo.max_images}; the free image service draws one every ~45 s)`;
+  try { localStorage.setItem("karaoke-options", JSON.stringify(opts)); } catch {}
+}
+
+$("opts").addEventListener("click", (e) => {
+  const b = e.target.closest(".seg button"); if (!b) return;
+  opts[b.parentElement.dataset.key] = b.dataset.v; paintOptions();
+});
+$("opts").addEventListener("change", (e) => {
+  const k = e.target.dataset.key; if (!k) return;
+  opts[k] = e.target.type === "number" ? Math.max(2, Math.min(optInfo.max_images, Number(e.target.value) || 2)) : e.target.value;
+  paintOptions();
+});
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(body.error || "internal"), { params: body.params || {} });
+  return body;
+}
+const errText = (k, p = {}) => (ERRORS[k] || ERRORS.internal).replace("{max}", p.max_min ?? maxMin);
+const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+function jobHtml(j) {
+  const active = !["done", "failed", "cancelled"].includes(j.stage);
+  const res = j.result;
+  const title = res ? res.title : (active ? "New karaoke" : STAGE[j.stage]);
+  const tagCls = j.stage === "failed" ? "tag bad" : "tag";
+  let body = "";
+  if (active) {
+    const idx = ORDER.indexOf(j.stage);
+    body = `<div class="bar"><b style="width:${Math.max(3, Math.round(j.progress * 100))}%"></b></div>
+      <div class="row"><div class="steps">${ORDER.map((s, i) =>
+        `<span class="${i < idx ? "done" : i === idx ? "now" : ""}">${i < idx ? "✓ " : ""}${STAGE[s]}</span>`).join("")}</div>
+        <span class="grow" style="flex:1"></span>
+        <span class="meta">${j.position ? "#" + j.position + " in queue · " : ""}${Math.round(j.progress * 100)}%</span>
+        <button class="small" data-cancel="${j.id}">Cancel</button></div>`;
+  } else if (j.stage === "done" && res) {
+    body = `<video controls preload="metadata" src="/api/local/jobs/${j.id}/video"></video>
+      <div class="row"><span class="meta">${fmt(res.duration)} · ${res.size_mb} MB${res.language ? " · language: " + esc(res.language) : ""}${res.lyrics ? " · lyrics: " + (res.lyrics === "recognized" ? "recognized by ear" : "matched with " + esc(res.lyrics)) : ""}${res.precise_lines ? " · " + res.precise_lines + " lines precisely synced" : ""}${res.background && res.background !== "procedural" ? " · background: " + esc(res.background) : ""}${res.chords ? " · chords: " + esc(res.chords) : ""}</span>
+        <span style="flex:1"></span>
+        <a class="btn" href="/api/local/jobs/${j.id}/video?download=1"><button class="small primary" type="button">⬇ Download</button></a>
+        <button class="small" data-delete="${j.id}">Discard</button></div>`;
+  } else {
+    body = `<div class="row"><span class="meta" style="flex:1">${j.stage === "failed" ? esc(errText(j.error)) + (j.detail ? `<br><small>YouTube says: ${esc(j.detail)}</small>` : "") : "Cancelled."}</span>
+      <button class="small" data-delete="${j.id}">Dismiss</button></div>`;
+  }
+  return `<article class="job" id="job-${j.id}"><div class="row"><span class="title">${esc(title)}</span>
+    <span class="${tagCls}">${STAGE[j.stage] || j.stage}</span></div>${body}</article>`;
+}
+
+function render(jobs) {
+  if (!jobs.length) { $("jobs").innerHTML = '<div class="empty">Your karaoke videos will appear here.</div>'; rendered = {}; return; }
+  if ($("jobs").querySelector(".empty")) $("jobs").innerHTML = "";
+  const ids = new Set(jobs.map((j) => j.id));
+  for (const id of Object.keys(rendered)) if (!ids.has(id)) { $("job-" + id)?.remove(); delete rendered[id]; }
+  let prev = null;
+  for (const j of jobs) {
+    // key excludes nothing that matters visually; finished cards are left alone so the video doesn't reload
+    const key = j.stage === "done" ? "done" : JSON.stringify([j.stage, j.progress, j.position, j.error]);
+    let el = $("job-" + j.id);
+    if (!el || rendered[j.id] !== key) {
+      const tmp = document.createElement("div"); tmp.innerHTML = jobHtml(j);
+      const fresh = tmp.firstElementChild;
+      el ? el.replaceWith(fresh) : (prev ? prev.after(fresh) : $("jobs").prepend(fresh));
+      el = fresh; rendered[j.id] = key;
+    }
+    prev = el;
+  }
+}
+
+async function refresh() {
+  try { const d = await api("/api/local/jobs"); maxMin = d.max_duration_min; setupOptions(d.options); render(d.jobs); } catch {}
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = $("url").value.trim(); $("err").textContent = "";
+  if (!url) return;
+  $("go").disabled = true;
+  try { await api("/api/local/jobs", { method: "POST", body: JSON.stringify({ url, options: optInfo ? opts : undefined }) }); $("url").value = ""; refresh(); }
+  catch (err) { $("err").textContent = errText(err.message, err.params); }
+  $("go").disabled = false;
+});
+
+$("jobs").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.cancel) { b.disabled = true; await api(`/api/local/jobs/${b.dataset.cancel}/cancel`, { method: "POST" }).catch(() => {}); }
+  if (b.dataset.delete) { await api(`/api/local/jobs/${b.dataset.delete}`, { method: "DELETE" }).catch(() => {}); }
+  refresh();
+});
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

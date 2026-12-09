@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke Bot Admin</title>
+<style>
+  :root {
+    --bg: #f6f5fa; --card: #ffffff; --text: #1c1a29; --muted: #6c6880; --line: #e6e3ef;
+    --accent: #6b4fd8; --accent-soft: #ece7ff; --ok: #1f9d6b; --bad: #d14b4b; --warn: #c98a12;
+    --gold: #e7b93a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121119; --card: #1b1a25; --text: #ecebf3; --muted: #9a96ad; --line: #2b2938;
+            --accent: #9b85ff; --accent-soft: #2a2546; --ok: #3ccf91; --bad: #ff6b6b; --warn: #f0b443; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--line);
+           background: var(--card); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .pill.off { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  .grow { flex: 1; }
+  .muted { color: var(--muted); }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 60px; display: grid; gap: 20px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .stat .v { font-size: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  h2 { font-size: 14px; margin: 0 0 12px; font-weight: 650; }
+  .two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-top: 8px; }
+  .bar { flex: 1; display: flex; flex-direction: column-reverse; gap: 1px; min-width: 0; position: relative; height: 100%; }
+  .bar span { display: block; border-radius: 3px; }
+  .bar .ok { background: var(--accent); } .bar .failed { background: var(--bad); } .bar .cancelled { background: var(--muted); opacity: .5; }
+  .bar label { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--muted); }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 26px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .prog { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; width: 120px; }
+  .prog b { display: block; height: 100%; background: var(--accent); }
+  form.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 18px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 550; }
+  .field input[type=text], .field input[type=number], .field select, .field textarea {
+    width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg);
+    color: var(--text); font: inherit; }
+  .field textarea { min-height: 70px; resize: vertical; }
+  .field.wide { grid-column: 1 / -1; }
+  .field input[type=color] { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); padding: 3px; }
+  .toggle { display: flex; align-items: center; gap: 8px; padding-top: 6px; }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  button { font: inherit; border-radius: 9px; padding: 8px 14px; border: 1px solid var(--line); background: var(--card);
+           color: var(--text); cursor: pointer; font-weight: 550; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  button:disabled { opacity: .6; cursor: default; }
+  .preview { aspect-ratio: 16/9; width: 100%; border-radius: 10px; background: #0d0c14 center/cover no-repeat;
+             display: grid; place-items: center; color: #8a86a0; font-size: 13px; border: 1px solid var(--line); }
+  .preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+  .note { font-size: 12px; color: var(--muted); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+           padding: 9px 16px; border-radius: 10px; font-weight: 550; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .privacy { display: flex; gap: 10px; align-items: flex-start; background: var(--accent-soft); border-color: transparent; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; background: var(--bg); border: 1px solid var(--line); padding: 2px 9px; border-radius: 99px; }
+  .empty { color: var(--muted); padding: 14px 0; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎤 Karaoke Bot</h1>
+  <span id="status" class="pill">…</span>
+  <span class="grow"></span>
+  <span id="envinfo" class="muted" style="font-size:12px"></span>
+</header>
+<main>
+  <section class="cards" id="cards"></section>
+
+  <section class="two">
+    <div class="card">
+      <h2>Last 14 days</h2>
+      <div class="chart" id="chart"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Done</span><span><i style="background:var(--bad)"></i>Failed</span><span><i style="background:var(--muted);opacity:.5"></i>Cancelled</span></div>
+    </div>
+    <div class="card">
+      <h2>Failure reasons (14 days)</h2>
+      <div id="failures" class="chips"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Queue &amp; active jobs</h2>
+    <table>
+      <thead><tr><th>Job</th><th>Source</th><th>Stage</th><th>Progress</th><th>Waited</th><th>Running</th><th></th></tr></thead>
+      <tbody id="jobs"></tbody>
+    </table>
+    <p class="note">Jobs are shown anonymously: no user, chat or video information is kept or displayed.</p>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>Settings</h2>
+      <form class="settings" id="settings"></form>
+      <div class="actions">
+        <button class="primary" id="save">Save settings</button>
+        <span class="note" id="dirty"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Look preview</h2>
+      <div class="preview" id="preview">Press “Render preview”</div>
+      <div class="actions">
+        <button id="render">Render preview</button>
+        <span class="note">Uses the current (unsaved) style settings.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card privacy">
+    <div>🔒</div>
+    <div class="note" style="color:var(--text)">
+      <b>Privacy.</b> Videos, audio, lyrics and links exist only in a temporary folder while a job runs and are deleted
+      immediately afterwards (also on failure or cancel). The database holds only these settings and daily counters.
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const LABELS = {
+  bot_enabled: "Bot enabled", max_duration_sec: "Max video length (sec)", max_queue: "Max queue size",
+  per_user_limit: "Parallel jobs per user", allowed_user_ids: "Allowed user IDs (empty = everyone)",
+  separation_model: "Separation model", whisper_model: "Speech recognition model",
+  language: "Lyrics language (empty = auto)", lyrics_lookup: "Check lyrics online (sends title + artist to lrclib.net)",
+  background_scene: "Background scenes", background_particles: "Floating particles",
+  precise_timing: "Precise word timing (forced alignment)",
+  background_mode: "Background mode (ai = images drawn from the lyrics)",
+  ai_image_provider: "AI image provider", ai_image_style: "AI image style", ai_max_images: "Max AI images per song", video_height: "Video height", background_style: "Background colours",
+  font_name: "Font", font_size: "Font size (at 720p)", text_color: "Text color", highlight_color: "Sung (highlight) color",
+  outline_color: "Outline color", chords: "Chords (default for every video)", chord_color: "Chord name color",
+  user_options: "Let users pick background & chords per video", user_ai: "…including AI images", max_line_chars: "Max characters per line", welcome_text: "Custom /start message (HTML, empty = default)",
+};
+const STAGES = { queued: "Queued", downloading: "Downloading", separating: "Separating vocals", transcribing: "Recognizing lyrics",
+  aligning: "Syncing words", background: "Background", rendering: "Rendering", sending: "Sending" };
+const STYLE_KEYS = ["background_scene", "background_style", "font_name", "font_size", "text_color", "highlight_color", "outline_color", "chords", "chord_color"];
+let schema = null, saved = {};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
+function fmtSec(s) { if (s == null) return "–"; s = Math.round(s); return s < 60 ? s + "s" : Math.floor(s / 60) + "m " + (s % 60) + "s"; }
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts });
+  if (!r.ok) { let msg = r.statusText; try { msg = (await r.json()).detail || msg; } catch {} throw new Error(msg); }
+  return r;
+}
+
+function renderCards(stats, queue) {
+  const today = stats.daily[stats.daily.length - 1] || { ok: 0 };
+  const total = stats.total_ok + stats.total_failed;
+  const rate = total ? Math.round(100 * stats.total_ok / total) + "%" : "–";
+  const items = [
+    ["Today", today.ok], ["Total made", stats.total_ok], ["Success rate", rate],
+    ["Avg. processing", fmtSec(stats.avg_processing_sec)], ["Audio processed", stats.total_audio_min + " min"],
+    ["Running / queued", `${queue.running} / ${queue.queued}`],
+  ];
+  $("cards").innerHTML = items.map(([k, v]) => `<div class="card stat"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join("");
+}
+
+function renderChart(daily) {
+  const max = Math.max(1, ...daily.map((d) => d.ok + d.failed + d.cancelled));
+  $("chart").innerHTML = daily.map((d) => {
+    const h = (n) => (100 * n / max).toFixed(1) + "%";
+    const day = d.day.slice(8);
+    return `<div class="bar" title="${d.day}: ${d.ok} done, ${d.failed} failed, ${d.cancelled} cancelled">
+      <span class="ok" style="height:${h(d.ok)}"></span><span class="failed" style="height:${h(d.failed)}"></span>
+      <span class="cancelled" style="height:${h(d.cancelled)}"></span><label>${day}</label></div>`;
+  }).join("");
+}
+
+function renderFailures(list) {
+  $("failures").innerHTML = list.length ? list.map((f) => `<span class="chip">${esc(f.kind)} · ${f.count}</span>`).join("")
+    : '<span class="muted">No failures 🎉</span>';
+}
+
+function renderJobs(queue) {
+  if (!queue.jobs.length) { $("jobs").innerHTML = '<tr><td colspan="7" class="empty">Nothing in progress</td></tr>'; return; }
+  $("jobs").innerHTML = queue.jobs.map((j) => `<tr>
+    <td><code>${esc(j.id)}</code></td><td>${esc(j.source)}</td>
+    <td>${esc(STAGES[j.stage] || j.stage)}${j.position ? " #" + j.position : ""}</td>
+    <td><div class="prog"><b style="width:${Math.round(j.progress * 100)}%"></b></div></td>
+    <td>${fmtSec(j.waiting_sec)}</td><td>${fmtSec(j.running_sec)}</td>
+    <td><button class="small" data-cancel="${esc(j.full_id)}">Cancel</button></td></tr>`).join("");
+}
+
+function fieldHtml(key, meta, value) {
+  const label = `<label for="f_${key}">${esc(LABELS[key] || key)}</label>`;
+  if (meta.type === "bool")
+    return `<div class="field"><label>${esc(LABELS[key])}</label><div class="toggle"><input type="checkbox" id="f_${key}" name="${key}" ${value ? "checked" : ""}><span>${value ? "On" : "Off"}</span></div></div>`;
+  if (meta.choices)
+    return `<div class="field">${label}<select id="f_${key}" name="${key}">${meta.choices.map((c) => `<option ${c == value ? "selected" : ""} value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>`;
+  if (key.endsWith("_color"))
+    return `<div class="field">${label}<input type="color" id="f_${key}" name="${key}" value="${esc(value)}"></div>`;
+  if (key === "welcome_text")
+    return `<div class="field wide">${label}<textarea id="f_${key}" name="${key}">${esc(value)}</textarea></div>`;
+  if (meta.type === "int") {
+    const [lo, hi] = meta.range || ["", ""];
+    return `<div class="field">${label}<input type="number" id="f_${key}" name="${key}" value="${esc(value)}" min="${lo}" max="${hi}"></div>`;
+  }
+  const wide = key === "allowed_user_ids" ? " wide" : "";
+  return `<div class="field${wide}">${label}<input type="text" id="f_${key}" name="${key}" value="${esc(value)}"></div>`;
+}
+
+function renderSettings(settings) {
+  saved = settings;
+  $("settings").innerHTML = Object.keys(schema).map((k) => fieldHtml(k, schema[k], settings[k])).join("");
+  $("dirty").textContent = "";
+}
+
+function formValues(keys = Object.keys(schema)) {
+  const out = {};
+  for (const k of keys) {
+    const el = $("f_" + k);
+    if (!el) continue;
+    out[k] = schema[k].type === "bool" ? el.checked : schema[k].type === "int" ? Number(el.value) : el.value;
+  }
+  return out;
+}
+
+$("settings").addEventListener("input", (e) => {
+  if (e.target.type === "checkbox") e.target.nextElementSibling.textContent = e.target.checked ? "On" : "Off";
+  const v = formValues();
+  const dirty = Object.keys(v).some((k) => v[k] !== saved[k]);
+  $("dirty").textContent = dirty ? "Unsaved changes" : "";
+});
+
+$("save").addEventListener("click", async () => {
+  $("save").disabled = true;
+  try {
+    const r = await api("/admin/api/settings", { method: "PUT", body: JSON.stringify(formValues()) });
+    renderSettings(await r.json()); toast("Settings saved"); refresh();
+  } catch (e) { toast("⚠️ " + e.message); }
+  $("save").disabled = false;
+});
+
+$("render").addEventListener("click", async () => {
+  const btn = $("render"); btn.disabled = true; btn.textContent = "Rendering…";
+  try {
+    const r = await api("/admin/api/preview", { method: "POST", body: JSON.stringify(formValues(STYLE_KEYS)) });
+    const url = URL.createObjectURL(await r.blob());
+    $("preview").innerHTML = `<img alt="Preview" src="${url}">`;
+  } catch (e) { toast("⚠️ " + e.message); }
+  btn.disabled = false; btn.textContent = "Render preview";
+});
+
+$("jobs").addEventListener("click", async (e) => {
+  const id = e.target.dataset.cancel; if (!id) return;
+  e.target.disabled = true;
+  try { await api(`/admin/api/jobs/${id}/cancel`, { method: "POST" }); toast("Cancel requested"); refresh(); }
+  catch (err) { toast("⚠️ " + err.message); }
+});
+
+async function refresh(first = false) {
+  try {
+    const data = await (await api("/admin/api/overview")).json();
+    if (first) { schema = data.schema; renderSettings(data.settings); }
+    renderCards(data.stats, data.queue); renderChart(data.stats.daily); renderFailures(data.stats.failures); renderJobs(data.queue);
+    const on = data.settings.bot_enabled;
+    $("status").textContent = on ? "Online" : "Paused"; $("status").classList.toggle("off", !on);
+    const e = data.env;
+    $("envinfo").textContent = `${e.device.toUpperCase()} · ${e.workers} worker${e.workers > 1 ? "s" : ""} · upload ≤ ${e.upload_limit_mb} MB · Mini App ${e.mini_app ? "on" : "off"} · Claude key ${e.anthropic_key ? "✓" : "–"} · OpenAI key ${e.openai_key ? "✓" : "–"}`;
+  } catch (e) { $("status").textContent = "Offline"; $("status").classList.add("off"); }
+}
+refresh(true);
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>
